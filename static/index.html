@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151b24">
+  <meta name="description" content="对照日志脱敏前后的字段，核对隐私漏遮与排障字段误遮。">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <title>日志隐私抽检台</title>
+</head>
+<body>
+  <a class="skip" href="#main">跳到抽检工作区</a>
+  <header class="mast">
+    <div class="shell mast-inner">
+      <a href="./index.html" class="brand"><span class="brand-icon" aria-hidden="true"><i></i></span><span>日志隐私抽检台</span></a>
+      <span class="head-section">规则验收</span>
+      <span class="local"><span aria-hidden="true"></span>仅在本机处理</span>
+    </div>
+  </header>
+  <main id="main" class="shell">
+    <div class="intro">
+      <div class="intro-title">
+        <h1>日志脱敏抽检</h1>
+        <p>对照原始日志与脱敏结果，检查敏感字段及排障线索。</p>
+      </div>
+      <div class="intro-actions" aria-label="批次导出">
+        <button type="button" class="button secondary" id="export-report" disabled>下载抽检报告 <span aria-hidden="true">↓</span></button>
+        <button type="button" class="button primary" id="export-logs" disabled>导出候选日志 <span aria-hidden="true">↓</span></button>
+      </div>
+    </div>
+
+    <section class="batch-bar" aria-label="正在抽检的日志批次">
+      <div class="batch-file"><span class="file-icon" aria-hidden="true"><i></i></span><div><h2 id="batch-name">正在读取样例</h2><p id="batch-info"></p></div></div>
+      <div class="batch-actions">
+        <button type="button" id="reset-demo" class="button quiet">重载样例</button>
+        <button type="button" id="import-file" class="button secondary"><span aria-hidden="true">↑</span> 导入本地日志</button>
+        <input type="file" id="file-input" accept=".jsonl,.ndjson,.log,.txt,application/x-ndjson,text/plain" hidden>
+      </div>
+    </section>
+    <p class="notice" id="notice" aria-live="polite" hidden></p>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <section class="panel rule-panel" aria-labelledby="rules-heading">
+          <div class="panel-head"><h2 id="rules-heading">对照规则</h2></div>
+          <div class="comparison" id="policy-totals"></div>
+          <fieldset class="options">
+            <legend>调整候选规则</legend>
+            <label class="check"><input type="checkbox" id="scan-text" checked><span class="switch" aria-hidden="true"></span><span><strong>检查消息文本</strong><small>识别嵌在消息中的敏感值</small></span></label>
+            <label class="check"><input type="checkbox" id="preserve-trace" checked><span class="switch" aria-hidden="true"></span><span><strong>保留链路标识</strong><small>继续用 trace_id 查找上下游</small></span></label>
+          </fieldset>
+        </section>
+        <section id="export-gate" class="panel gate" data-tone="pending" aria-labelledby="gate-title" aria-live="polite">
+          <span class="gate-indicator" aria-hidden="true"></span>
+          <div><h2 id="gate-title">正在抽检</h2><p id="gate-reason"></p></div>
+          <label class="confirm" id="confirm-control" hidden><input type="checkbox" id="confirm-review"> 我已人工复核候选结果</label>
+        </section>
+      </aside>
+
+      <section class="panel review" aria-labelledby="review-title">
+        <div class="panel-head review-head">
+          <div><h2 id="review-title">抽检记录</h2><p id="review-description">在列表中选一条日志查看字段变化。</p></div>
+          <div class="tabs" role="group" aria-label="当前预览规则">
+            <button type="button" data-policy="baseline" aria-pressed="false">基线</button>
+            <button type="button" data-policy="candidate" aria-pressed="true">候选</button>
+          </div>
+        </div>
+        <div class="filters" id="filters" role="group" aria-label="按抽检结论筛选"></div>
+        <div class="table-frame">
+          <table class="queue">
+            <thead><tr><th scope="col">记录</th><th scope="col">服务 / 事件</th><th scope="col">级别</th><th scope="col">当前结论</th></tr></thead>
+            <tbody id="record-list"></tbody>
+          </table>
+          <p id="empty-records" class="empty" hidden>当前筛选下没有记录。</p>
+        </div>
+        <nav id="pagination" class="pagination" aria-label="抽检记录分页" hidden>
+          <span id="record-range"></span>
+          <button type="button" class="button quiet" id="previous-page">上一页</button><button type="button" class="button quiet" id="next-page">下一页</button>
+        </nav>
+        <section class="detail" id="record-detail" aria-labelledby="detail-heading" hidden>
+          <div class="detail-head">
+            <div><h3 id="detail-heading">字段对照</h3><p id="detail-identity"></p></div>
+            <div class="detail-actions">
+              <button type="button" id="show-full-record" class="button quiet" aria-pressed="false" aria-controls="original-log transformed-log" hidden>显示完整记录</button>
+              <span class="detail-rule" id="detail-rule"></span>
+            </div>
+          </div>
+          <div class="evidence" id="finding-list"></div>
+          <div class="code-grid">
+            <section class="code-panel" aria-labelledby="original-heading"><h4 id="original-heading">原始日志</h4><div class="code-content" id="original-log" tabindex="0" role="region" aria-label="原始日志内容"></div></section>
+            <section class="code-panel" aria-labelledby="transformed-heading"><h4 id="transformed-heading">规则处理后</h4><div class="code-content" id="transformed-log" tabindex="0" role="region" aria-label="脱敏日志内容"></div></section>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+  <noscript><p class="shell">抽检台需要 JavaScript 在当前页面处理日志。</p></noscript>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
